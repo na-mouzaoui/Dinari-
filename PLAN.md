@@ -1,0 +1,51 @@
+# PLAN.md — Phases de développement
+
+Chaque phase : code + `flutter analyze` propre + build lancé + validation utilisateur → puis accord pour commit/push.
+
+## Phase 0 — Initialisation ✅
+- Installation Flutter SDK, vérification `flutter doctor`
+- Projet `dinari` (`com.dinari.app`), Android + iOS
+- Git local + remote `na-mouzaoui/Dinari-`
+- Thème clair/sombre/système, navigation de base, écrans vides
+- Drift : base SQLite, `schemaVersion 1`, migration initiale
+- Devise **DZD** centralisée
+
+## Phase 1 — Socle financier ✅
+- Portefeuilles multiples (espèces, banque) + virements internes
+- Catégories par défaut (DZD) + création/modification
+- Transactions revenus / dépenses / virements
+- Solde par portefeuille et solde global
+- Liste des transactions (tri par date, mois courant)
+
+## Phase 2 — Épargne
+- Objectifs d'épargne : nom, montant cible, date cible optionnelle
+- Versements / retraits sur objectif
+- Progression (%, reste à atteindre), historique
+
+## Phase 3 — Récurrents
+- Règles récurrentes (fréquence, prochaine échéance)
+- Génération automatique à l'ouverture, rattrapage des échéances manquées
+- Pause / suppression d'une règle
+
+## Phase 4 — Budgets
+- Budget mensuel par catégorie
+- Jauge de consommation, dépassement signalé (80 % / 100 %)
+- Copie du budget du mois précédent
+
+## Phase 5 — Rapports
+- Dépenses par catégorie (camembert)
+- Revenus vs dépenses par mois (barres)
+- Évolution du solde
+- Filtres de période (mois, année, plage libre)
+
+## Phase 6 — Confort et finitions
+- Recherche et filtres avancés
+- Export / import JSON (reporté — à rappeler)
+- Verrouillage PIN / biométrie (à décider)
+- Notifications de rappel (à décider)
+- Icône, splash, page « À propos »
+
+## Reporté
+- Sauvegarde export/import JSON → à rappeler après la V1
+- Build iOS sur macOS ou CI
+- Synchronisation cloud (non prévue)

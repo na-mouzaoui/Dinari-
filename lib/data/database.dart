@@ -1,0 +1,419 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+
+part 'database.g.dart';
+
+/// Table clé/valeur pour les préférences locales (thème, etc.).
+class AppSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+@DataClassName('Wallet')
+class Wallets extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 50)();
+  TextColumn get kind => text()();
+  IntColumn get initialBalanceCents =>
+      integer().withDefault(const Constant(0))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+@DataClassName('Category')
+class Categories extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 50)();
+  TextColumn get kind => text()();
+  TextColumn get icon => text().nullable()();
+  BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+@DataClassName('MoneyTransaction')
+class Transactions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get type => text()();
+  IntColumn get amountCents => integer()();
+  IntColumn get walletId => integer().references(Wallets, #id)();
+  IntColumn get toWalletId =>
+      integer().nullable().references(Wallets, #id)();
+  IntColumn get categoryId =>
+      integer().nullable().references(Categories, #id)();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get date => dateTime()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class WalletBalance {
+  const WalletBalance({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.cents,
+  });
+
+  final int id;
+  final String name;
+  final String kind;
+  final int cents;
+}
+
+class MonthSummary {
+  const MonthSummary({required this.incomeCents, required this.expenseCents});
+
+  final int incomeCents;
+  final int expenseCents;
+
+  int get netCents => incomeCents - expenseCents;
+}
+
+class TxItem {
+  const TxItem({
+    required this.tx,
+    required this.walletName,
+    this.toWalletName,
+    this.category,
+  });
+
+  final MoneyTransaction tx;
+  final String walletName;
+  final String? toWalletName;
+  final Category? category;
+}
+
+@DriftDatabase(tables: [AppSettings, Wallets, Categories, Transactions])
+class AppDatabase extends _$AppDatabase {
+  AppDatabase() : super(driftDatabase(name: 'dinari'));
+
+  /// Base en mémoire pour les tests.
+  AppDatabase.forTesting(super.e);
+
+  @override
+  int get schemaVersion => 3;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) async {
+          await m.createAll();
+          await _seedDefaults();
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(wallets);
+            await m.createTable(categories);
+            await m.createTable(transactions);
+            await _seedDefaults();
+          }
+          if (from < 3) {
+            // Suppression du portefeuille « Mobile money » des valeurs par défaut.
+            await customStatement(
+              'UPDATE wallets SET archived = 1 WHERE kind = \'mobile\' AND '
+              '(id IN (SELECT wallet_id FROM transactions) OR '
+              'id IN (SELECT to_wallet_id FROM transactions WHERE to_wallet_id IS NOT NULL))',
+            );
+            await customStatement(
+              "DELETE FROM wallets WHERE kind = 'mobile'",
+            );
+          }
+        },
+        beforeOpen: (details) async {
+          await customStatement('PRAGMA foreign_keys = ON');
+        },
+      );
+
+  // ---------------------------------------------------------------- settings
+
+  Future<String?> readSetting(String key) async {
+    final row = await (select(appSettings)..where((t) => t.key.equals(key)))
+        .getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> writeSetting(String key, String value) {
+    return into(appSettings).insertOnConflictUpdate(
+      AppSettingsCompanion.insert(key: key, value: value),
+    );
+  }
+
+  // ----------------------------------------------------------------- wallets
+
+  Stream<List<Wallet>> watchWallets() {
+    return (select(wallets)
+          ..where((t) => t.archived.equals(false))
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.sortOrder),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+        .watch();
+  }
+
+  Stream<List<WalletBalance>> watchWalletBalances() {
+    return customSelect(
+      '''
+      SELECT w.id AS id,
+             w.name AS name,
+             w.kind AS kind,
+             w.initial_balance_cents + COALESCE(SUM(
+               CASE
+                 WHEN t.type = 'income' AND t.wallet_id = w.id THEN t.amount_cents
+                 WHEN t.type = 'expense' AND t.wallet_id = w.id THEN -t.amount_cents
+                 WHEN t.type = 'transfer' AND t.wallet_id = w.id THEN -t.amount_cents
+                 WHEN t.type = 'transfer' AND t.to_wallet_id = w.id THEN t.amount_cents
+                 ELSE 0
+               END), 0) AS balance
+      FROM wallets w
+      LEFT JOIN transactions t
+        ON t.wallet_id = w.id OR t.to_wallet_id = w.id
+      WHERE w.archived = 0
+      GROUP BY w.id
+      ORDER BY w.sort_order, w.id
+      ''',
+      readsFrom: {wallets, transactions},
+    ).watch().map(
+          (rows) => rows
+              .map(
+                (r) => WalletBalance(
+                  id: r.read<int>('id'),
+                  name: r.read<String>('name'),
+                  kind: r.read<String>('kind'),
+                  cents: r.read<int>('balance'),
+                ),
+              )
+              .toList(),
+        );
+  }
+
+  Future<int> addWallet({
+    required String name,
+    required String kind,
+    int initialBalanceCents = 0,
+  }) {
+    return into(wallets).insert(
+      WalletsCompanion.insert(
+        name: name,
+        kind: kind,
+        initialBalanceCents: Value(initialBalanceCents),
+      ),
+    );
+  }
+
+  Future<void> updateWallet(Wallet wallet) async {
+    await update(wallets).replace(wallet);
+  }
+
+  Future<void> updateWalletInfo({
+    required int id,
+    required String name,
+    required String kind,
+  }) {
+    return (update(wallets)..where((t) => t.id.equals(id))).write(
+      WalletsCompanion(name: Value(name), kind: Value(kind)),
+    );
+  }
+
+  Future<void> deleteWallet(int id) async {
+    final used = await (select(transactions)
+          ..where((t) => t.walletId.equals(id) | t.toWalletId.equals(id)))
+        .get();
+    if (used.isNotEmpty) {
+      throw StateError(
+        'Ce portefeuille contient des opérations et ne peut pas être supprimé.',
+      );
+    }
+    await (delete(wallets)..where((t) => t.id.equals(id))).go();
+  }
+
+  // -------------------------------------------------------------- categories
+
+  Stream<List<Category>> watchCategories({String? kind}) {
+    final query = select(categories)
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.sortOrder),
+        (t) => OrderingTerm.asc(t.id),
+      ]);
+    if (kind != null) {
+      query.where((t) => t.kind.equals(kind));
+    }
+    return query.watch();
+  }
+
+  Future<int> addCategory({
+    required String name,
+    required String kind,
+    String? icon,
+  }) {
+    return into(categories).insert(
+      CategoriesCompanion.insert(name: name, kind: kind, icon: Value(icon)),
+    );
+  }
+
+  Future<void> updateCategory(Category category) async {
+    await update(categories).replace(category);
+  }
+
+  Future<void> deleteCategory(int id) async {
+    final used = await (select(transactions)
+          ..where((t) => t.categoryId.equals(id)))
+        .get();
+    if (used.isNotEmpty) {
+      throw StateError(
+        'Cette catégorie est utilisée par des opérations.',
+      );
+    }
+    await (delete(categories)..where((t) => t.id.equals(id))).go();
+  }
+
+  // ------------------------------------------------------------ transactions
+
+  Stream<List<TxItem>> watchTransactions({required DateTime month}) {
+    final start = DateTime(month.year, month.month, 1);
+    final end = DateTime(month.year, month.month + 1, 1);
+    final toWallet = alias(wallets, 'to_wallet');
+    final query = select(transactions).join([
+      innerJoin(wallets, wallets.id.equalsExp(transactions.walletId)),
+      leftOuterJoin(toWallet, toWallet.id.equalsExp(transactions.toWalletId)),
+      leftOuterJoin(categories, categories.id.equalsExp(transactions.categoryId)),
+    ])
+      ..where(transactions.date.isBiggerOrEqualValue(start) &
+          transactions.date.isSmallerThanValue(end))
+      ..orderBy([
+        OrderingTerm.desc(transactions.date),
+        OrderingTerm.desc(transactions.id),
+      ]);
+    return query.watch().map(
+          (rows) => rows
+              .map(
+                (row) => TxItem(
+                  tx: row.readTable(transactions),
+                  walletName: row.readTable(wallets).name,
+                  toWalletName: row.readTableOrNull(toWallet)?.name,
+                  category: row.readTableOrNull(categories),
+                ),
+              )
+              .toList(),
+        );
+  }
+
+  Stream<MonthSummary> watchMonthSummary(DateTime month) {
+    return watchTransactions(month: month).map((items) {
+      var income = 0;
+      var expense = 0;
+      for (final item in items) {
+        if (item.tx.type == 'income') income += item.tx.amountCents;
+        if (item.tx.type == 'expense') expense += item.tx.amountCents;
+      }
+      return MonthSummary(incomeCents: income, expenseCents: expense);
+    });
+  }
+
+  Stream<List<TxItem>> watchRecentTransactions({int limit = 5}) {
+    final toWallet = alias(wallets, 'to_wallet');
+    final query = select(transactions).join([
+      innerJoin(wallets, wallets.id.equalsExp(transactions.walletId)),
+      leftOuterJoin(toWallet, toWallet.id.equalsExp(transactions.toWalletId)),
+      leftOuterJoin(categories, categories.id.equalsExp(transactions.categoryId)),
+    ])
+      ..orderBy([
+        OrderingTerm.desc(transactions.date),
+        OrderingTerm.desc(transactions.id),
+      ])
+      ..limit(limit);
+    return query.watch().map(
+          (rows) => rows
+              .map(
+                (row) => TxItem(
+                  tx: row.readTable(transactions),
+                  walletName: row.readTable(wallets).name,
+                  toWalletName: row.readTableOrNull(toWallet)?.name,
+                  category: row.readTableOrNull(categories),
+                ),
+              )
+              .toList(),
+        );
+  }
+
+  Future<int> addTransaction({
+    required String type,
+    required int amountCents,
+    required int walletId,
+    int? toWalletId,
+    int? categoryId,
+    String? note,
+    required DateTime date,
+  }) {
+    return into(transactions).insert(
+      TransactionsCompanion.insert(
+        type: type,
+        amountCents: amountCents,
+        walletId: walletId,
+        toWalletId: Value(toWalletId),
+        categoryId: Value(categoryId),
+        note: Value(note),
+        date: date,
+      ),
+    );
+  }
+
+  Future<void> updateTransaction(MoneyTransaction tx) async {
+    await update(transactions).replace(tx);
+  }
+
+  Future<void> deleteTransaction(int id) async {
+    await (delete(transactions)..where((t) => t.id.equals(id))).go();
+  }
+
+  // -------------------------------------------------------------------- seed
+
+  Future<void> _seedDefaults() async {
+    await batch((b) {
+      b.insertAll(wallets, [
+        WalletsCompanion.insert(name: 'Espèces', kind: 'cash', sortOrder: const Value(0)),
+        WalletsCompanion.insert(name: 'Banque', kind: 'bank', sortOrder: const Value(1)),
+      ]);
+      b.insertAll(categories, [
+        ..._expenseSeed.map(
+          (c) => CategoriesCompanion.insert(
+            name: c.$1,
+            kind: 'expense',
+            icon: Value(c.$2),
+            isDefault: const Value(true),
+          ),
+        ),
+        ..._incomeSeed.map(
+          (c) => CategoriesCompanion.insert(
+            name: c.$1,
+            kind: 'income',
+            icon: Value(c.$2),
+            isDefault: const Value(true),
+          ),
+        ),
+      ]);
+    });
+  }
+
+  static const List<(String, String)> _expenseSeed = [
+    ('Alimentation', 'food'),
+    ('Transport', 'transport'),
+    ('Logement', 'home'),
+    ('Factures', 'receipt'),
+    ('Santé', 'health'),
+    ('Éducation', 'school'),
+    ('Loisirs', 'leisure'),
+    ('Habillement', 'shopping'),
+    ('Famille', 'family'),
+    ('Autres', 'other'),
+  ];
+
+  static const List<(String, String)> _incomeSeed = [
+    ('Salaire', 'salary'),
+    ('Prime', 'bonus'),
+    ('Vente', 'sale'),
+    ('Aide', 'aid'),
+    ('Autres', 'other'),
+  ];
+}
