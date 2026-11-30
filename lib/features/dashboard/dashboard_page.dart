@@ -11,10 +11,12 @@ class DashboardPage extends StatelessWidget {
     super.key,
     required this.database,
     required this.onOpenTransactions,
+    required this.onOpenSavings,
   });
 
   final AppDatabase database;
   final VoidCallback onOpenTransactions;
+  final VoidCallback onOpenSavings;
 
   Future<void> _add(BuildContext context) async {
     final saved = await Navigator.of(context).push<bool>(
@@ -156,6 +158,59 @@ class DashboardPage extends StatelessWidget {
                     },
                   ),
                 ),
+              const SizedBox(height: 24),
+              StreamBuilder<int>(
+                stream: database.watchSavingsTotalCents(),
+                builder: (context, savingsSnapshot) {
+                  final total = savingsSnapshot.data ?? 0;
+                  return Card(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: onOpenSavings,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: theme
+                                  .colorScheme.secondaryContainer
+                                  .withValues(alpha: 0.6),
+                              child: const Icon(Icons.savings_outlined),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Épargne',
+                                    style: theme.textTheme.titleSmall,
+                                  ),
+                                  Text(
+                                    'Objectifs en cours',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color:
+                                          theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              formatCents(total),
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.chevron_right, size: 20),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
               const SizedBox(height: 24),
               Row(
                 children: [

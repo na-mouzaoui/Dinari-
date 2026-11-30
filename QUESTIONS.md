@@ -17,7 +17,8 @@ Légende : `[ ]` ouvert · `[x]` validé · `[~]` à confirmer.
 - [x] **Q5. Catégories** → **Défaut + personnalisées**. Défauts : Alimentation, Transport, Logement, Factures, Santé, Éducation, Loisirs, Habillement, Famille, Autres / Revenus : Salaire, Prime, Vente, Aide, Autres. Personnalisées renommables/supprimables si non utilisées.
 - [x] **Q6. Compte utilisateur** → **Aucun** : app locale, sans login ni réseau.
 - [x] **Q6b. Portefeuilles internes** → **2 par défaut** : Espèces, Banque (solde initial 0), modifiables + virements internes. Mobile money supprimé à la demande.
-- [x] **Q7. Épargne** → **Objectifs d'épargne** (cible, versements, progression).
+- [x] **Q7. Épargne** → **Objectifs d'épargne** (nom, montant cible, échéance facultative, versements, progression).
+  Versements et retraits passent par un portefeuille : l'argent est réellement mis de côté. Plusieurs objectifs en parallèle.
 - [x] **Q8. Récurrents** → **Oui dès la V1** (loyer, salaire, abonnements).
 - [x] **Q23. Saisie** → **un écran + 3 modes** (Dépense / Revenu / Virement).
 

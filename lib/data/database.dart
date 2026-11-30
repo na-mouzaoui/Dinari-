@@ -86,7 +86,60 @@ class TxItem {
   final Category? category;
 }
 
-@DriftDatabase(tables: [AppSettings, Wallets, Categories, Transactions])
+@DataClassName('SavingsGoal')
+class SavingsGoals extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  IntColumn get targetCents => integer()();
+  DateTimeColumn get targetDate => dateTime().nullable()();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+@DataClassName('SavingsEntry')
+class SavingsEntries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get goalId => integer().references(SavingsGoals, #id)();
+  IntColumn get amountCents => integer()();
+  IntColumn get walletId => integer().nullable().references(Wallets, #id)();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get date => dateTime()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class SavingsGoalProgress {
+  const SavingsGoalProgress({required this.goal, required this.savedCents});
+
+  final SavingsGoal goal;
+  final int savedCents;
+
+  int get remainingCents => goal.targetCents - savedCents;
+
+  double get ratio {
+    if (goal.targetCents <= 0) return 0;
+    return savedCents / goal.targetCents;
+  }
+
+  bool get isReached => savedCents >= goal.targetCents;
+}
+
+class SavingsEntryItem {
+  const SavingsEntryItem({required this.entry, this.walletName});
+
+  final SavingsEntry entry;
+  final String? walletName;
+}
+
+@DriftDatabase(
+  tables: [
+    AppSettings,
+    Wallets,
+    Categories,
+    Transactions,
+    SavingsGoals,
+    SavingsEntries,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'dinari'));
 
@@ -94,7 +147,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -119,6 +172,10 @@ class AppDatabase extends _$AppDatabase {
             await customStatement(
               "DELETE FROM wallets WHERE kind = 'mobile'",
             );
+          }
+          if (from < 4) {
+            await m.createTable(savingsGoals);
+            await m.createTable(savingsEntries);
           }
         },
         beforeOpen: (details) async {
@@ -158,22 +215,29 @@ class AppDatabase extends _$AppDatabase {
       SELECT w.id AS id,
              w.name AS name,
              w.kind AS kind,
-             w.initial_balance_cents + COALESCE(SUM(
-               CASE
-                 WHEN t.type = 'income' AND t.wallet_id = w.id THEN t.amount_cents
-                 WHEN t.type = 'expense' AND t.wallet_id = w.id THEN -t.amount_cents
-                 WHEN t.type = 'transfer' AND t.wallet_id = w.id THEN -t.amount_cents
-                 WHEN t.type = 'transfer' AND t.to_wallet_id = w.id THEN t.amount_cents
-                 ELSE 0
-               END), 0) AS balance
+             w.initial_balance_cents
+             + COALESCE((
+                 SELECT SUM(
+                   CASE
+                     WHEN t.type = 'income' THEN t.amount_cents
+                     WHEN t.type = 'expense' THEN -t.amount_cents
+                     WHEN t.type = 'transfer' AND t.wallet_id = w.id THEN -t.amount_cents
+                     WHEN t.type = 'transfer' AND t.to_wallet_id = w.id THEN t.amount_cents
+                     ELSE 0
+                   END)
+                 FROM transactions t
+                 WHERE t.wallet_id = w.id OR t.to_wallet_id = w.id
+               ), 0)
+             - COALESCE((
+                 SELECT SUM(s.amount_cents)
+                 FROM savings_entries s
+                 WHERE s.wallet_id = w.id
+               ), 0) AS balance
       FROM wallets w
-      LEFT JOIN transactions t
-        ON t.wallet_id = w.id OR t.to_wallet_id = w.id
       WHERE w.archived = 0
-      GROUP BY w.id
       ORDER BY w.sort_order, w.id
       ''',
-      readsFrom: {wallets, transactions},
+      readsFrom: {wallets, transactions, savingsEntries},
     ).watch().map(
           (rows) => rows
               .map(
@@ -365,6 +429,105 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> deleteTransaction(int id) async {
     await (delete(transactions)..where((t) => t.id.equals(id))).go();
+  }
+
+  // ------------------------------------------------------------------ savings
+
+  Stream<List<SavingsGoalProgress>> watchSavingsGoals() {
+    final savedExpr = savingsEntries.amountCents.sum();
+    final query = select(savingsGoals).join([
+      leftOuterJoin(
+        savingsEntries,
+        savingsEntries.goalId.equalsExp(savingsGoals.id),
+      ),
+    ])
+      ..addColumns([savedExpr])
+      ..where(savingsGoals.archived.equals(false))
+      ..groupBy([savingsGoals.id])
+      ..orderBy([OrderingTerm.asc(savingsGoals.createdAt)]);
+    return query.watch().map(
+          (rows) => rows
+              .map(
+                (row) => SavingsGoalProgress(
+                  goal: row.readTable(savingsGoals),
+                  savedCents: row.read(savedExpr) ?? 0,
+                ),
+              )
+              .toList(),
+        );
+  }
+
+  Stream<int> watchSavingsTotalCents() {
+    return customSelect(
+      'SELECT COALESCE(SUM(amount_cents), 0) AS total FROM savings_entries',
+      readsFrom: {savingsEntries},
+    ).watchSingle().map((row) => row.read<int>('total'));
+  }
+
+  Stream<List<SavingsEntryItem>> watchSavingsEntries(int goalId) {
+    final query = select(savingsEntries).join([
+      leftOuterJoin(wallets, wallets.id.equalsExp(savingsEntries.walletId)),
+    ])
+      ..where(savingsEntries.goalId.equals(goalId))
+      ..orderBy([
+        OrderingTerm.desc(savingsEntries.date),
+        OrderingTerm.desc(savingsEntries.id),
+      ]);
+    return query.watch().map(
+          (rows) => rows
+              .map(
+                (row) => SavingsEntryItem(
+                  entry: row.readTable(savingsEntries),
+                  walletName: row.readTableOrNull(wallets)?.name,
+                ),
+              )
+              .toList(),
+        );
+  }
+
+  Future<int> addSavingsGoal({
+    required String name,
+    required int targetCents,
+    DateTime? targetDate,
+  }) {
+    return into(savingsGoals).insert(
+      SavingsGoalsCompanion.insert(
+        name: name,
+        targetCents: targetCents,
+        targetDate: Value(targetDate),
+      ),
+    );
+  }
+
+  Future<void> updateSavingsGoal(SavingsGoal goal) async {
+    await update(savingsGoals).replace(goal);
+  }
+
+  Future<void> deleteSavingsGoal(int id) async {
+    await (delete(savingsEntries)..where((t) => t.goalId.equals(id))).go();
+    await (delete(savingsGoals)..where((t) => t.id.equals(id))).go();
+  }
+
+  Future<int> addSavingsEntry({
+    required int goalId,
+    required int amountCents,
+    int? walletId,
+    String? note,
+    required DateTime date,
+  }) {
+    return into(savingsEntries).insert(
+      SavingsEntriesCompanion.insert(
+        goalId: goalId,
+        amountCents: amountCents,
+        walletId: Value(walletId),
+        note: Value(note),
+        date: date,
+      ),
+    );
+  }
+
+  Future<void> deleteSavingsEntry(int id) async {
+    await (delete(savingsEntries)..where((t) => t.id.equals(id))).go();
   }
 
   // -------------------------------------------------------------------- seed

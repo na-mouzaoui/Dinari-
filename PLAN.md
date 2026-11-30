@@ -17,10 +17,12 @@ Chaque phase : code + `flutter analyze` propre + build lancé + validation utili
 - Solde par portefeuille et solde global
 - Liste des transactions (tri par date, mois courant)
 
-## Phase 2 — Épargne
-- Objectifs d'épargne : nom, montant cible, date cible optionnelle
-- Versements / retraits sur objectif
-- Progression (%, reste à atteindre), historique
+## Phase 2 — Épargne ✅
+- Objectifs d'épargne : nom, montant cible, échéance facultative
+- Versements / retraits depuis un portefeuille (le solde du portefeuille baisse/monte)
+- Progression (%, reste à atteindre), objectif atteint signalé
+- Historique des mouvements, suppression d'un mouvement
+- Total épargné sur l'accueil
 
 ## Phase 3 — Récurrents
 - Règles récurrentes (fréquence, prochaine échéance)

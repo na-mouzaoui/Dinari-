@@ -33,9 +33,10 @@ class _AppShellState extends State<AppShell> {
           DashboardPage(
             database: widget.database,
             onOpenTransactions: () => setState(() => _index = 1),
+            onOpenSavings: () => setState(() => _index = 2),
           ),
           TransactionsPage(database: widget.database),
-          const SavingsPage(),
+          SavingsPage(database: widget.database),
           SettingsPage(
             database: widget.database,
             themeController: widget.themeController,

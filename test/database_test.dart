@@ -92,4 +92,70 @@ void main() {
     expect(summary.expenseCents, 20000);
     expect(summary.netCents, 30000);
   });
+
+  test('un versement d\'épargne réduit le solde et fait progresser l\'objectif',
+      () async {
+    final wallets = await db.watchWallets().first;
+    final cash = wallets.firstWhere((w) => w.kind == 'cash');
+    final goalId = await db.addSavingsGoal(
+      name: 'Voyage',
+      targetCents: 100000,
+    );
+    await db.addSavingsEntry(
+      goalId: goalId,
+      amountCents: 25000,
+      walletId: cash.id,
+      date: DateTime.now(),
+    );
+
+    final balances = await db.watchWalletBalances().first;
+    expect(balances.firstWhere((b) => b.id == cash.id).cents, -25000);
+
+    final goals = await db.watchSavingsGoals().first;
+    final progress = goals.firstWhere((g) => g.goal.id == goalId);
+    expect(progress.savedCents, 25000);
+    expect(progress.remainingCents, 75000);
+    expect(progress.isReached, isFalse);
+
+    final total = await db.watchSavingsTotalCents().first;
+    expect(total, 25000);
+  });
+
+  test('un retrait d\'épargne rend l\'argent au portefeuille', () async {
+    final wallets = await db.watchWallets().first;
+    final cash = wallets.firstWhere((w) => w.kind == 'cash');
+    final goalId = await db.addSavingsGoal(name: 'Fonds', targetCents: 50000);
+    await db.addSavingsEntry(
+      goalId: goalId,
+      amountCents: 10000,
+      walletId: cash.id,
+      date: DateTime.now(),
+    );
+    await db.addSavingsEntry(
+      goalId: goalId,
+      amountCents: -4000,
+      walletId: cash.id,
+      date: DateTime.now(),
+    );
+
+    final balances = await db.watchWalletBalances().first;
+    expect(balances.firstWhere((b) => b.id == cash.id).cents, -6000);
+
+    final goals = await db.watchSavingsGoals().first;
+    expect(goals.firstWhere((g) => g.goal.id == goalId).savedCents, 6000);
+  });
+
+  test('supprimer un objectif supprime ses versements', () async {
+    final goalId = await db.addSavingsGoal(name: 'Test', targetCents: 1000);
+    await db.addSavingsEntry(
+      goalId: goalId,
+      amountCents: 1000,
+      date: DateTime.now(),
+    );
+    await db.deleteSavingsGoal(goalId);
+    final goals = await db.watchSavingsGoals().first;
+    expect(goals, isEmpty);
+    final total = await db.watchSavingsTotalCents().first;
+    expect(total, 0);
+  });
 }
