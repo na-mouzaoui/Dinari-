@@ -19,6 +19,7 @@ class AddTransactionPage extends StatefulWidget {
 class _AddTransactionPageState extends State<AddTransactionPage> {
   final _formKey = GlobalKey<FormState>();
   final _amountController = TextEditingController();
+  final _nameController = TextEditingController();
   final _noteController = TextEditingController();
 
   late String _type;
@@ -42,6 +43,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     _type = existing?.type ?? 'expense';
     if (existing != null) {
       _amountController.text = _plainAmount(existing.amountCents);
+      _nameController.text = existing.name ?? '';
       _noteController.text = existing.note ?? '';
       _date = existing.date;
       _walletId = existing.walletId;
@@ -66,6 +68,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   @override
   void dispose() {
     _amountController.dispose();
+    _nameController.dispose();
     _noteController.dispose();
     super.dispose();
   }
@@ -108,6 +111,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       _error = null;
     });
     final note = _noteController.text.trim();
+    final name = _nameController.text.trim();
     try {
       if (_isEditing) {
         await widget.database.updateTransaction(
@@ -116,6 +120,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
             walletId: _walletId,
             toWalletId: Value(_toWalletId),
             categoryId: Value(_categoryId),
+            name: Value(name.isEmpty ? null : name),
             note: Value(note.isEmpty ? null : note),
             date: DateTime(_date.year, _date.month, _date.day, 12),
           ),
@@ -127,6 +132,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
           walletId: _walletId!,
           toWalletId: _isTransfer ? _toWalletId : null,
           categoryId: _isTransfer ? null : _categoryId,
+          name: name.isEmpty || _isTransfer ? null : name,
           note: note.isEmpty ? null : note,
           date: DateTime(_date.year, _date.month, _date.day, 12),
         );
@@ -185,6 +191,14 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                       if (cents == null || cents <= 0) return 'Montant invalide';
                       return null;
                     },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _nameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Nom (facultatif)',
+                      hintText: 'Ex. Courses',
+                    ),
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<int>(

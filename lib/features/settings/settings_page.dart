@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../data/database.dart';
 import '../categories/categories_page.dart';
+import '../recurring/recurring_page.dart';
 import '../wallets/wallets_page.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -42,6 +43,17 @@ class SettingsPage extends StatelessWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => CategoriesPage(database: database),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.repeat),
+            title: const Text('Opérations récurrentes'),
+            subtitle: const Text('Salaire, loyer, abonnements'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => RecurringPage(database: database),
               ),
             ),
           ),
@@ -95,7 +107,7 @@ class SettingsPage extends StatelessWidget {
           const ListTile(
             leading: Icon(Icons.info_outline),
             title: Text('Dinari'),
-            subtitle: Text('Version 0.1.0 — phase 1'),
+            subtitle: Text('Version 0.1.0 — phase 3'),
           ),
         ],
       ),

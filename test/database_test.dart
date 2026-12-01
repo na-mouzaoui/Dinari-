@@ -158,4 +158,50 @@ void main() {
     final total = await db.watchSavingsTotalCents().first;
     expect(total, 0);
   });
+
+  test('les règles récurrentes génèrent les échéances dues', () async {
+    final wallets = await db.watchWallets().first;
+    final cash = wallets.firstWhere((w) => w.kind == 'cash');
+    await db.addRecurringRule(
+      name: 'Loyer',
+      type: 'expense',
+      amountCents: 30000,
+      walletId: cash.id,
+      frequency: 'monthly',
+      nextDate: DateTime(2026, 1, 31, 12),
+    );
+
+    final created =
+        await db.generateDueTransactions(now: DateTime(2026, 2, 15));
+    expect(created, 1);
+
+    final rules = await db.watchRecurringRules().first;
+    expect(rules.single.nextDate, DateTime(2026, 2, 28));
+
+    final items =
+        await db.watchTransactions(month: DateTime(2026, 1)).first;
+    expect(items.length, 1);
+    expect(items.single.tx.amountCents, 30000);
+    expect(items.single.tx.name, 'Loyer');
+
+    final again =
+        await db.generateDueTransactions(now: DateTime(2026, 2, 15));
+    expect(again, 0);
+  });
+
+  test('une règle en pause ne génère rien', () async {
+    final wallets = await db.watchWallets().first;
+    final id = await db.addRecurringRule(
+      name: 'Salaire',
+      type: 'income',
+      amountCents: 50000,
+      walletId: wallets.first.id,
+      frequency: 'weekly',
+      nextDate: DateTime(2026, 1, 1, 12),
+    );
+    await db.setRecurringPaused(id, true);
+    final created =
+        await db.generateDueTransactions(now: DateTime(2026, 3, 1));
+    expect(created, 0);
+  });
 }

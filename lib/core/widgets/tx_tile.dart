@@ -23,9 +23,11 @@ class TxTile extends StatelessWidget {
             ? theme.colorScheme.tertiary
             : theme.colorScheme.error;
     final sign = isIncome ? '+' : (isTransfer ? '' : '-');
-    final title = isTransfer
+    final title = tx.type == 'transfer'
         ? '${item.walletName} → ${item.toWalletName ?? '?'}'
-        : (item.category?.name ?? Labels.txTypes[tx.type] ?? 'Opération');
+        : (tx.name?.isNotEmpty == true
+            ? tx.name!
+            : (item.category?.name ?? Labels.txTypes[tx.type] ?? 'Opération'));
     final subtitle = isTransfer
         ? 'Virement'
         : '${item.walletName}${tx.note != null && tx.note!.isNotEmpty ? ' · ${tx.note}' : ''}';

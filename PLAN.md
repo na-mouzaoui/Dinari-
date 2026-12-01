@@ -13,7 +13,7 @@ Chaque phase : code + `flutter analyze` propre + build lancé + validation utili
 ## Phase 1 — Socle financier ✅
 - Portefeuilles multiples (espèces, banque) + virements internes
 - Catégories par défaut (DZD) + création/modification
-- Transactions revenus / dépenses / virements
+- Transactions revenus / dépenses / virements, avec nom facultatif
 - Solde par portefeuille et solde global
 - Liste des transactions (tri par date, mois courant)
 
@@ -24,10 +24,12 @@ Chaque phase : code + `flutter analyze` propre + build lancé + validation utili
 - Historique des mouvements, suppression d'un mouvement
 - Total épargné sur l'accueil
 
-## Phase 3 — Récurrents
-- Règles récurrentes (fréquence, prochaine échéance)
-- Génération automatique à l'ouverture, rattrapage des échéances manquées
-- Pause / suppression d'une règle
+## Phase 3 — Récurrents ✅
+- Règles récurrentes (dépense, revenu, virement) : nom, montant, portefeuille, catégorie, note
+- Fréquences : quotidien, hebdomadaire, mensuel, annuel
+- Génération automatique des échéances dues à l'ouverture de l'app
+- Pause / reprise via un interrupteur, modification, suppression
+- Les opérations déjà générées sont conservées
 
 ## Phase 4 — Budgets
 - Budget mensuel par catégorie

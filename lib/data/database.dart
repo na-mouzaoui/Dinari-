@@ -44,6 +44,7 @@ class Transactions extends Table {
       integer().nullable().references(Wallets, #id)();
   IntColumn get categoryId =>
       integer().nullable().references(Categories, #id)();
+  TextColumn get name => text().nullable()();
   TextColumn get note => text().nullable()();
   DateTimeColumn get date => dateTime()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
@@ -130,6 +131,23 @@ class SavingsEntryItem {
   final String? walletName;
 }
 
+@DataClassName('RecurringRule')
+class RecurringRules extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get type => text()();
+  IntColumn get amountCents => integer()();
+  IntColumn get walletId => integer().references(Wallets, #id)();
+  IntColumn get toWalletId => integer().nullable().references(Wallets, #id)();
+  IntColumn get categoryId =>
+      integer().nullable().references(Categories, #id)();
+  TextColumn get note => text().nullable()();
+  TextColumn get frequency => text()();
+  DateTimeColumn get nextDate => dateTime()();
+  BoolColumn get paused => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 @DriftDatabase(
   tables: [
     AppSettings,
@@ -138,6 +156,7 @@ class SavingsEntryItem {
     Transactions,
     SavingsGoals,
     SavingsEntries,
+    RecurringRules,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -147,7 +166,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -176,6 +195,15 @@ class AppDatabase extends _$AppDatabase {
           if (from < 4) {
             await m.createTable(savingsGoals);
             await m.createTable(savingsEntries);
+          }
+          if (from < 5) {
+            await m.createTable(recurringRules);
+          }
+          if (from < 6) {
+            await m.addColumn(recurringRules, recurringRules.name);
+          }
+          if (from < 7) {
+            await m.addColumn(transactions, transactions.name);
           }
         },
         beforeOpen: (details) async {
@@ -407,6 +435,7 @@ class AppDatabase extends _$AppDatabase {
     required int walletId,
     int? toWalletId,
     int? categoryId,
+    String? name,
     String? note,
     required DateTime date,
   }) {
@@ -417,6 +446,7 @@ class AppDatabase extends _$AppDatabase {
         walletId: walletId,
         toWalletId: Value(toWalletId),
         categoryId: Value(categoryId),
+        name: Value(name),
         note: Value(note),
         date: date,
       ),
@@ -528,6 +558,125 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> deleteSavingsEntry(int id) async {
     await (delete(savingsEntries)..where((t) => t.id.equals(id))).go();
+  }
+
+  // ---------------------------------------------------------------- recurring
+
+  Stream<List<RecurringRule>> watchRecurringRules() {
+    return (select(recurringRules)
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.paused),
+            (t) => OrderingTerm.asc(t.nextDate),
+          ]))
+        .watch();
+  }
+
+  Future<int> addRecurringRule({
+    required String name,
+    required String type,
+    required int amountCents,
+    required int walletId,
+    int? toWalletId,
+    int? categoryId,
+    String? note,
+    required String frequency,
+    required DateTime nextDate,
+  }) {
+    return into(recurringRules).insert(
+      RecurringRulesCompanion.insert(
+        name: Value(name),
+        type: type,
+        amountCents: amountCents,
+        walletId: walletId,
+        toWalletId: Value(toWalletId),
+        categoryId: Value(categoryId),
+        note: Value(note),
+        frequency: frequency,
+        nextDate: nextDate,
+      ),
+    );
+  }
+
+  Future<void> updateRecurringRule(RecurringRule rule) async {
+    await update(recurringRules).replace(rule);
+  }
+
+  Future<void> setRecurringPaused(int id, bool paused) {
+    return (update(recurringRules)..where((t) => t.id.equals(id))).write(
+      RecurringRulesCompanion(paused: Value(paused)),
+    );
+  }
+
+  Future<void> deleteRecurringRule(int id) async {
+    await (delete(recurringRules)..where((t) => t.id.equals(id))).go();
+  }
+
+  /// Crée les opérations dues et avance la prochaine échéance de chaque règle.
+  Future<int> generateDueTransactions({DateTime? now}) async {
+    final reference = now ?? DateTime.now();
+    final endOfDay = DateTime(
+      reference.year,
+      reference.month,
+      reference.day,
+      23,
+      59,
+      59,
+    );
+    final rules = await (select(recurringRules)
+          ..where((t) =>
+              t.paused.equals(false) &
+              t.nextDate.isSmallerOrEqualValue(endOfDay)))
+        .get();
+    if (rules.isEmpty) return 0;
+    var created = 0;
+    await transaction(() async {
+      for (final rule in rules) {
+        var next = rule.nextDate;
+        var guard = 0;
+        while (!next.isAfter(endOfDay) && guard < 400) {
+          guard++;
+          await into(transactions).insert(
+            TransactionsCompanion.insert(
+              type: rule.type,
+              amountCents: rule.amountCents,
+              walletId: rule.walletId,
+              toWalletId: Value(rule.toWalletId),
+              categoryId: Value(rule.categoryId),
+              name: Value(rule.name.isEmpty ? null : rule.name),
+              note: Value(rule.note),
+              date: DateTime(next.year, next.month, next.day, 12),
+            ),
+          );
+          created++;
+          next = advanceDate(next, rule.frequency);
+        }
+        await (update(recurringRules)..where((t) => t.id.equals(rule.id)))
+            .write(RecurringRulesCompanion(nextDate: Value(next)));
+      }
+    });
+    return created;
+  }
+
+  static DateTime advanceDate(DateTime date, String frequency) {
+    switch (frequency) {
+      case 'daily':
+        return DateTime(date.year, date.month, date.day + 1);
+      case 'weekly':
+        return DateTime(date.year, date.month, date.day + 7);
+      case 'yearly':
+        final year = date.year + 1;
+        return DateTime(year, date.month, _clampDay(year, date.month, date.day));
+      case 'monthly':
+      default:
+        final year = date.year + (date.month ~/ 12);
+        final month = date.month % 12 + 1;
+        return DateTime(year, month, _clampDay(year, month, date.day));
+    }
+  }
+
+  static int _clampDay(int year, int month, int day) {
+    final days = DateTime(year, month + 1, 0).day;
+    return day > days ? days : day;
   }
 
   // -------------------------------------------------------------------- seed

@@ -20,6 +20,13 @@ class Labels {
     'income': 'Revenus',
   };
 
+  static const frequencies = <String, String>{
+    'daily': 'Quotidien',
+    'weekly': 'Hebdomadaire',
+    'monthly': 'Mensuel',
+    'yearly': 'Annuel',
+  };
+
   static IconData walletIcon(String kind) {
     switch (kind) {
       case 'bank':

@@ -19,7 +19,7 @@ Légende : `[ ]` ouvert · `[x]` validé · `[~]` à confirmer.
 - [x] **Q6b. Portefeuilles internes** → **2 par défaut** : Espèces, Banque (solde initial 0), modifiables + virements internes. Mobile money supprimé à la demande.
 - [x] **Q7. Épargne** → **Objectifs d'épargne** (nom, montant cible, échéance facultative, versements, progression).
   Versements et retraits passent par un portefeuille : l'argent est réellement mis de côté. Plusieurs objectifs en parallèle.
-- [x] **Q8. Récurrents** → **Oui dès la V1** (loyer, salaire, abonnements).
+- [x] **Q8. Récurrents** → **Oui dès la V1** : règles avec nom + note séparés, fréquences quotidien/hebdo/mensuel/annuel, génération à l'ouverture, pause possible.
 - [x] **Q23. Saisie** → **un écran + 3 modes** (Dépense / Revenu / Virement).
 
 ## Phase 2 — Suivi et analyse
