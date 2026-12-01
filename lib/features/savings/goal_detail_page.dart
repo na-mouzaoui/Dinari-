@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/amount_input_formatter.dart';
 import '../../core/format/dates.dart';
 import '../../core/format/money.dart';
 import '../../data/database.dart';
@@ -385,9 +385,7 @@ class _EntryDialogState extends State<_EntryDialog> {
             controller: _amountController,
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]')),
-            ],
+            inputFormatters: [ThousandsSeparatorInputFormatter()],
             decoration: const InputDecoration(
               labelText: 'Montant',
               suffixText: 'DA',

@@ -38,6 +38,7 @@
 - Données stockées localement uniquement.
 - Flutter 3.50 déprécie `package:flutter/material.dart` → utiliser `package:material_ui/material_ui.dart` et `package:cupertino_ui/cupertino_ui.dart`.
 - Devise **DZD**, formatage centralisé dans `lib/core/format/money.dart`.
+- Règle de normalisation : **tout montant affiché** passe par `formatCents` / `formatCentsPlain` (séparateur de milliers `U+202F`), et **tout champ de saisie de montant** utilise `ThousandsSeparatorInputFormatter`. Aucun montant brut dans l'UI.
 
 ## 6bis. Environnement local (Windows)
 - Flutter SDK : `E:\dev\flutter` (dans le PATH utilisateur). `JAVA_HOME` et `ANDROID_HOME` définis au niveau utilisateur.

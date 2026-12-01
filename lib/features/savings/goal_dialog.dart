@@ -1,6 +1,6 @@
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/amount_input_formatter.dart';
 import '../../core/format/dates.dart';
 import '../../core/format/money.dart';
 import '../../data/database.dart';
@@ -39,15 +39,9 @@ class _GoalDialogState extends State<GoalDialog> {
     final initial = widget.initial;
     _nameController = TextEditingController(text: initial?.name ?? '');
     _targetController = TextEditingController(
-      text: initial == null ? '' : _plain(initial.targetCents),
+      text: initial == null ? '' : formatCentsPlain(initial.targetCents),
     );
     _date = initial?.targetDate;
-  }
-
-  String _plain(int cents) {
-    final whole = cents ~/ 100;
-    final frac = (cents % 100).toString().padLeft(2, '0');
-    return '$whole,$frac';
   }
 
   @override
@@ -104,9 +98,7 @@ class _GoalDialogState extends State<GoalDialog> {
           TextField(
             controller: _targetController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]')),
-            ],
+            inputFormatters: [ThousandsSeparatorInputFormatter()],
             decoration: const InputDecoration(
               labelText: 'Montant cible',
               suffixText: 'DA',

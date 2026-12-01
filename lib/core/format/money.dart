@@ -1,13 +1,16 @@
 /// Formatage monétaire en dinars algériens : `1 234,56 DA`.
 String formatDzd(num amount) => formatCents((amount * 100).round());
 
-String formatCents(int cents) {
+String formatCents(int cents) => '${formatCentsPlain(cents)} DA';
+
+/// Montant sans devise, pour les champs de saisie : `1 234,56`.
+String formatCentsPlain(int cents) {
   final negative = cents < 0;
   final abs = cents.abs();
   final whole = abs ~/ 100;
   final decimals = (abs % 100).toString().padLeft(2, '0');
   final sign = negative ? '-' : '';
-  return '$sign${_group(whole)}$decimals DA';
+  return '$sign${_group(whole)}$decimals';
 }
 
 /// Accepte `1 234,56`, `1234.56`, `1 234` et renvoie des centimes.

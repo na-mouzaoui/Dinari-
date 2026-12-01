@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/amount_input_formatter.dart';
 import '../../core/format/dates.dart';
 import '../../core/format/money.dart';
 import '../../data/database.dart';
@@ -42,7 +42,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     final existing = widget.existing;
     _type = existing?.type ?? 'expense';
     if (existing != null) {
-      _amountController.text = _plainAmount(existing.amountCents);
+      _amountController.text = formatCentsPlain(existing.amountCents);
       _nameController.text = existing.name ?? '';
       _noteController.text = existing.note ?? '';
       _date = existing.date;
@@ -73,14 +73,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     super.dispose();
   }
 
-  String _plainAmount(int cents) {
-    final whole = cents ~/ 100;
-    final frac = (cents % 100).toString().padLeft(2, '0');
-    return '$whole,$frac';
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+  Future<void> _pickDate() async {    final picked = await showDatePicker(
       context: context,
       initialDate: _date,
       firstDate: DateTime(2000),
@@ -179,9 +172,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                   TextFormField(
                     controller: _amountController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]')),
-                    ],
+                    inputFormatters: [ThousandsSeparatorInputFormatter()],
                     decoration: const InputDecoration(
                       labelText: 'Montant',
                       suffixText: 'DA',

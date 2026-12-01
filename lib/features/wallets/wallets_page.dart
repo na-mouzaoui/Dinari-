@@ -1,6 +1,6 @@
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/amount_input_formatter.dart';
 import '../../core/format/money.dart';
 import '../../core/labels.dart';
 import '../../data/database.dart';
@@ -56,9 +56,7 @@ class WalletsPage extends StatelessWidget {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s-]')),
-                      ],
+                      inputFormatters: [ThousandsSeparatorInputFormatter()],
                       decoration: const InputDecoration(
                         labelText: 'Solde initial',
                         suffixText: 'DA',
