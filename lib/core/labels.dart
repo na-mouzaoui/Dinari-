@@ -27,6 +27,11 @@ class Labels {
     'yearly': 'Annuel',
   };
 
+  static const budgetGroups = <String, String>{
+    'needs': 'Besoins',
+    'wants': 'Envies',
+  };
+
   static IconData walletIcon(String kind) {
     switch (kind) {
       case 'bank':

@@ -4,7 +4,7 @@ Application mobile de gestion de portefeuille personnel : suivre épargne, dépe
 
 ## État
 
-**Phase 3 — Récurrents** terminée (en attente de validation).
+**Phase 4 — Budgets** terminée (en attente de validation).
 
 ## Stack
 
@@ -24,7 +24,7 @@ Application mobile de gestion de portefeuille personnel : suivre épargne, dépe
 - Soldes par portefeuille et solde total, résumé du mois
 - Objectifs d'épargne avec versements et progression, retraits vers un portefeuille
 - Transactions récurrentes : règles dépense/revenu/virement, générées à l'ouverture (phase 3)
-- Budgets mensuels par catégorie (phase 4)
+- Budgets mensuels par catégorie avec méthodes (50/30/20, 70/20/10, 80/20, personnalisée)
 - Graphiques et rapports (phase 5)
 - Export / import (après V1, à rappeler)
 

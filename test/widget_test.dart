@@ -1,4 +1,5 @@
 import 'package:dinari/app.dart';
+import 'package:dinari/core/budget_math.dart';
 import 'package:dinari/core/format/amount_input_formatter.dart';
 import 'package:dinari/core/format/money.dart';
 import 'package:dinari/core/theme/theme_controller.dart';
@@ -40,6 +41,14 @@ void main() {
     expect(parseAmountToCents(''), isNull);
   });
 
+  test('les calculs de budget arrondissent correctement', () {
+    expect(percentOfCents(6000000, 50), 3000000);
+    expect(percentOfCents(3000000, 25), 750000);
+    expect(percentOfCents(999999, 33), 330000);
+    expect(percentagesValid(50, 30, 20), isTrue);
+    expect(percentagesValid(50, 30, 30), isFalse);
+  });
+
   testWidgets('affiche le tableau de bord', (tester) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final controller = ThemeController(db, ThemeMode.light);
@@ -47,7 +56,9 @@ void main() {
     await tester.pumpWidget(
       DinariApp(database: db, themeController: controller),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Dinari'), findsOneWidget);
     expect(find.text('Solde total'), findsOneWidget);

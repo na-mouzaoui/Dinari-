@@ -204,4 +204,41 @@ void main() {
         await db.generateDueTransactions(now: DateTime(2026, 3, 1));
     expect(created, 0);
   });
+
+  test('les catégories par défaut ont des parts qui font 100 %', () async {
+    final categories = await db.watchCategories(kind: 'expense').first;
+    int sumOf(String group) => categories
+        .where((c) => c.budgetGroup == group)
+        .fold<int>(0, (sum, c) => sum + c.weightPercent);
+    expect(sumOf('needs'), 100);
+    expect(sumOf('wants'), 100);
+  });
+
+  test('la méthode de budget est persistée', () async {
+    await db.saveBudgetMethod(
+      method: '50_30_20',
+      needs: 50,
+      wants: 30,
+      savings: 20,
+    );
+    final config = await db.loadBudgetConfig();
+    expect(config.method, '50_30_20');
+    expect(config.effectiveNeedsPercent, 50);
+    expect(config.effectiveSavingsPercent, 20);
+  });
+
+  test('la configuration des groupes et parts est persistée', () async {
+    final categories = await db.watchCategories(kind: 'expense').first;
+    final updated = categories
+        .map(
+          (c) => c.copyWith(
+            budgetGroup: 'wants',
+            weightPercent: c.budgetGroup == 'wants' ? 10 : 0,
+          ),
+        )
+        .toList();
+    await db.saveCategoryBudgetConfig(updated);
+    final reloaded = await db.watchCategories(kind: 'expense').first;
+    expect(reloaded.every((c) => c.budgetGroup == 'wants'), isTrue);
+  });
 }

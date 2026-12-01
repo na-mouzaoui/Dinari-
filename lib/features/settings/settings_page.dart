@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/theme_controller.dart';
 import '../../data/database.dart';
+import '../budgets/budget_settings_page.dart';
 import '../categories/categories_page.dart';
 import '../recurring/recurring_page.dart';
 import '../wallets/wallets_page.dart';
@@ -43,6 +44,17 @@ class SettingsPage extends StatelessWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => CategoriesPage(database: database),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.pie_chart_outline),
+            title: const Text('Méthode de budget'),
+            subtitle: const Text('Règles et parts par catégorie'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => BudgetSettingsPage(database: database),
               ),
             ),
           ),

@@ -31,10 +31,12 @@ Chaque phase : code + `flutter analyze` propre + build lancé + validation utili
 - Pause / reprise via un interrupteur, modification, suppression
 - Les opérations déjà générées sont conservées
 
-## Phase 4 — Budgets
-- Budget mensuel par catégorie
-- Jauge de consommation, dépassement signalé (80 % / 100 %)
-- Copie du budget du mois précédent
+## Phase 4 — Budgets ✅
+- Méthodes : 50/30/20, 70/20/10, 80/20, personnalisée, aucune
+- Catégories rattachées à Besoins / Envies, parts en % avec alerte bloquante si la somme ≠ 100 %
+- Calcul mensuel à partir des revenus enregistrés du mois
+- Écran Budgets : revenus, alloué, dépensé, jauges par catégorie, totaux par groupe
+- Signaux 80 % / dépassement
 
 ## Phase 5 — Rapports
 - Dépenses par catégorie (camembert)

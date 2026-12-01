@@ -24,7 +24,7 @@ Légende : `[ ]` ouvert · `[x]` validé · `[~]` à confirmer.
 
 ## Phase 2 — Suivi et analyse
 
-- [x] **Q9. Budgets** → **Oui en V1** : mensuel par catégorie, jauge, signaux 80 % / 100 %.
+- [x] **Q9. Budgets** → **Oui en V1**. Méthodes prédéfinies (50/30/20, 70/20/10, 80/20) et personnalisée ; groupes Besoins/Envies ; parts par catégorie avec alerte bloquante si la somme ≠ 100 % ; calcul sur les revenus du mois.
 - [ ] **Q10. Rapports** — priorité des graphiques ?
   Proposition : dépenses par catégorie, revenus vs dépenses par mois, évolution du solde.
 - [ ] **Q11. Période d'analyse** — mois calendaire seul, ou aussi année / plage libre ?

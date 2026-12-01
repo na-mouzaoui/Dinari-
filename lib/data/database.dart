@@ -32,6 +32,8 @@ class Categories extends Table {
   TextColumn get icon => text().nullable()();
   BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  TextColumn get budgetGroup => text().withDefault(const Constant('needs'))();
+  IntColumn get weightPercent => integer().withDefault(const Constant(0))();
 }
 
 @DataClassName('MoneyTransaction')
@@ -131,6 +133,75 @@ class SavingsEntryItem {
   final String? walletName;
 }
 
+class BudgetConfig {
+  const BudgetConfig({
+    required this.method,
+    required this.needsPercent,
+    required this.wantsPercent,
+    required this.savingsPercent,
+  });
+
+  final String method;
+  final int needsPercent;
+  final int wantsPercent;
+  final int savingsPercent;
+
+  static const methods = <String, String>{
+    '50_30_20': '50 / 30 / 20',
+    '70_20_10': '70 / 20 / 10',
+    '80_20': '80 / 20',
+    'custom': 'Personnalisée',
+    'none': 'Aucune',
+  };
+
+  bool get hasPercentages => method != 'none';
+
+  int get effectiveNeedsPercent {
+    switch (method) {
+      case '50_30_20':
+        return 50;
+      case '70_20_10':
+        return 70;
+      case '80_20':
+        return 80;
+      case 'custom':
+        return needsPercent;
+      default:
+        return 0;
+    }
+  }
+
+  int get effectiveWantsPercent {
+    switch (method) {
+      case '50_30_20':
+        return 30;
+      case '70_20_10':
+        return 20;
+      case '80_20':
+        return 20;
+      case 'custom':
+        return wantsPercent;
+      default:
+        return 0;
+    }
+  }
+
+  int get effectiveSavingsPercent {
+    switch (method) {
+      case '50_30_20':
+        return 20;
+      case '70_20_10':
+        return 10;
+      case '80_20':
+        return 0;
+      case 'custom':
+        return savingsPercent;
+      default:
+        return 0;
+    }
+  }
+}
+
 @DataClassName('RecurringRule')
 class RecurringRules extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -166,7 +237,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -204,6 +275,11 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 7) {
             await m.addColumn(transactions, transactions.name);
+          }
+          if (from < 8) {
+            await m.addColumn(categories, categories.budgetGroup);
+            await m.addColumn(categories, categories.weightPercent);
+            await _applyDefaultBudgetGroups();
           }
         },
         beforeOpen: (details) async {
@@ -679,6 +755,49 @@ class AppDatabase extends _$AppDatabase {
     return day > days ? days : day;
   }
 
+  // ------------------------------------------------------------------ budgets
+
+  Future<BudgetConfig> loadBudgetConfig() async {
+    final method = await readSetting('budgetMethod') ?? 'none';
+    final needs = int.tryParse(await readSetting('budgetNeeds') ?? '') ?? 50;
+    final wants = int.tryParse(await readSetting('budgetWants') ?? '') ?? 30;
+    final savings =
+        int.tryParse(await readSetting('budgetSavings') ?? '') ?? 20;
+    return BudgetConfig(
+      method: method,
+      needsPercent: needs,
+      wantsPercent: wants,
+      savingsPercent: savings,
+    );
+  }
+
+  Future<void> saveBudgetMethod({
+    required String method,
+    int? needs,
+    int? wants,
+    int? savings,
+  }) async {
+    await writeSetting('budgetMethod', method);
+    if (needs != null) await writeSetting('budgetNeeds', '$needs');
+    if (wants != null) await writeSetting('budgetWants', '$wants');
+    if (savings != null) await writeSetting('budgetSavings', '$savings');
+  }
+
+  Future<void> saveCategoryBudgetConfig(Iterable<Category> items) async {
+    await batch((b) {
+      for (final item in items) {
+        b.update(
+          categories,
+          CategoriesCompanion(
+            budgetGroup: Value(item.budgetGroup),
+            weightPercent: Value(item.weightPercent),
+          ),
+          where: (t) => t.id.equals(item.id),
+        );
+      }
+    });
+  }
+
   // -------------------------------------------------------------------- seed
 
   Future<void> _seedDefaults() async {
@@ -694,6 +813,8 @@ class AppDatabase extends _$AppDatabase {
             kind: 'expense',
             icon: Value(c.$2),
             isDefault: const Value(true),
+            budgetGroup: Value(c.$3),
+            weightPercent: Value(c.$4),
           ),
         ),
         ..._incomeSeed.map(
@@ -702,23 +823,41 @@ class AppDatabase extends _$AppDatabase {
             kind: 'income',
             icon: Value(c.$2),
             isDefault: const Value(true),
+            budgetGroup: const Value('needs'),
+            weightPercent: const Value(0),
           ),
         ),
       ]);
     });
   }
 
-  static const List<(String, String)> _expenseSeed = [
-    ('Alimentation', 'food'),
-    ('Transport', 'transport'),
-    ('Logement', 'home'),
-    ('Factures', 'receipt'),
-    ('Santé', 'health'),
-    ('Éducation', 'school'),
-    ('Loisirs', 'leisure'),
-    ('Habillement', 'shopping'),
-    ('Famille', 'family'),
-    ('Autres', 'other'),
+  /// Applique les groupes et poids par défaut aux catégories existantes.
+  Future<void> _applyDefaultBudgetGroups() async {
+    for (final entry in _expenseSeed) {
+      await (update(categories)
+            ..where(
+              (t) => t.name.equals(entry.$1) & t.isDefault.equals(true),
+            ))
+          .write(
+        CategoriesCompanion(
+          budgetGroup: Value(entry.$3),
+          weightPercent: Value(entry.$4),
+        ),
+      );
+    }
+  }
+
+  static const List<(String, String, String, int)> _expenseSeed = [
+    ('Alimentation', 'food', 'needs', 25),
+    ('Transport', 'transport', 'needs', 10),
+    ('Logement', 'home', 'needs', 20),
+    ('Factures', 'receipt', 'needs', 15),
+    ('Santé', 'health', 'needs', 10),
+    ('Éducation', 'school', 'needs', 10),
+    ('Famille', 'family', 'needs', 10),
+    ('Loisirs', 'leisure', 'wants', 50),
+    ('Habillement', 'shopping', 'wants', 30),
+    ('Autres', 'other', 'wants', 20),
   ];
 
   static const List<(String, String)> _incomeSeed = [

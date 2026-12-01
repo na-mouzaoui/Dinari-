@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/theme_controller.dart';
 import '../../data/database.dart';
+import '../budgets/budgets_page.dart';
 import '../dashboard/dashboard_page.dart';
 import '../savings/savings_page.dart';
 import '../settings/settings_page.dart';
@@ -33,9 +34,10 @@ class _AppShellState extends State<AppShell> {
           DashboardPage(
             database: widget.database,
             onOpenTransactions: () => setState(() => _index = 1),
-            onOpenSavings: () => setState(() => _index = 2),
+            onOpenSavings: () => setState(() => _index = 3),
           ),
           TransactionsPage(database: widget.database),
+          BudgetsPage(database: widget.database),
           SavingsPage(database: widget.database),
           SettingsPage(
             database: widget.database,
@@ -56,6 +58,11 @@ class _AppShellState extends State<AppShell> {
             icon: Icon(Icons.receipt_long_outlined),
             selectedIcon: Icon(Icons.receipt_long),
             label: 'Transactions',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.pie_chart_outline),
+            selectedIcon: Icon(Icons.pie_chart),
+            label: 'Budgets',
           ),
           NavigationDestination(
             icon: Icon(Icons.savings_outlined),

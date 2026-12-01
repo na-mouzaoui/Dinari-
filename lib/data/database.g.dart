@@ -743,6 +743,30 @@ class $CategoriesTable extends Categories
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _budgetGroupMeta = const VerificationMeta(
+    'budgetGroup',
+  );
+  @override
+  late final GeneratedColumn<String> budgetGroup = GeneratedColumn<String>(
+    'budget_group',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('needs'),
+  );
+  static const VerificationMeta _weightPercentMeta = const VerificationMeta(
+    'weightPercent',
+  );
+  @override
+  late final GeneratedColumn<int> weightPercent = GeneratedColumn<int>(
+    'weight_percent',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -751,6 +775,8 @@ class $CategoriesTable extends Categories
     icon,
     isDefault,
     sortOrder,
+    budgetGroup,
+    weightPercent,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -801,6 +827,24 @@ class $CategoriesTable extends Categories
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
+    if (data.containsKey('budget_group')) {
+      context.handle(
+        _budgetGroupMeta,
+        budgetGroup.isAcceptableOrUnknown(
+          data['budget_group']!,
+          _budgetGroupMeta,
+        ),
+      );
+    }
+    if (data.containsKey('weight_percent')) {
+      context.handle(
+        _weightPercentMeta,
+        weightPercent.isAcceptableOrUnknown(
+          data['weight_percent']!,
+          _weightPercentMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -834,6 +878,14 @@ class $CategoriesTable extends Categories
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      budgetGroup: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}budget_group'],
+      )!,
+      weightPercent: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weight_percent'],
+      )!,
     );
   }
 
@@ -850,6 +902,8 @@ class Category extends DataClass implements Insertable<Category> {
   final String? icon;
   final bool isDefault;
   final int sortOrder;
+  final String budgetGroup;
+  final int weightPercent;
   const Category({
     required this.id,
     required this.name,
@@ -857,6 +911,8 @@ class Category extends DataClass implements Insertable<Category> {
     this.icon,
     required this.isDefault,
     required this.sortOrder,
+    required this.budgetGroup,
+    required this.weightPercent,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -869,6 +925,8 @@ class Category extends DataClass implements Insertable<Category> {
     }
     map['is_default'] = Variable<bool>(isDefault);
     map['sort_order'] = Variable<int>(sortOrder);
+    map['budget_group'] = Variable<String>(budgetGroup);
+    map['weight_percent'] = Variable<int>(weightPercent);
     return map;
   }
 
@@ -880,6 +938,8 @@ class Category extends DataClass implements Insertable<Category> {
       icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
       isDefault: Value(isDefault),
       sortOrder: Value(sortOrder),
+      budgetGroup: Value(budgetGroup),
+      weightPercent: Value(weightPercent),
     );
   }
 
@@ -895,6 +955,8 @@ class Category extends DataClass implements Insertable<Category> {
       icon: serializer.fromJson<String?>(json['icon']),
       isDefault: serializer.fromJson<bool>(json['isDefault']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      budgetGroup: serializer.fromJson<String>(json['budgetGroup']),
+      weightPercent: serializer.fromJson<int>(json['weightPercent']),
     );
   }
   @override
@@ -907,6 +969,8 @@ class Category extends DataClass implements Insertable<Category> {
       'icon': serializer.toJson<String?>(icon),
       'isDefault': serializer.toJson<bool>(isDefault),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'budgetGroup': serializer.toJson<String>(budgetGroup),
+      'weightPercent': serializer.toJson<int>(weightPercent),
     };
   }
 
@@ -917,6 +981,8 @@ class Category extends DataClass implements Insertable<Category> {
     Value<String?> icon = const Value.absent(),
     bool? isDefault,
     int? sortOrder,
+    String? budgetGroup,
+    int? weightPercent,
   }) => Category(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -924,6 +990,8 @@ class Category extends DataClass implements Insertable<Category> {
     icon: icon.present ? icon.value : this.icon,
     isDefault: isDefault ?? this.isDefault,
     sortOrder: sortOrder ?? this.sortOrder,
+    budgetGroup: budgetGroup ?? this.budgetGroup,
+    weightPercent: weightPercent ?? this.weightPercent,
   );
   Category copyWithCompanion(CategoriesCompanion data) {
     return Category(
@@ -933,6 +1001,12 @@ class Category extends DataClass implements Insertable<Category> {
       icon: data.icon.present ? data.icon.value : this.icon,
       isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      budgetGroup: data.budgetGroup.present
+          ? data.budgetGroup.value
+          : this.budgetGroup,
+      weightPercent: data.weightPercent.present
+          ? data.weightPercent.value
+          : this.weightPercent,
     );
   }
 
@@ -944,13 +1018,24 @@ class Category extends DataClass implements Insertable<Category> {
           ..write('kind: $kind, ')
           ..write('icon: $icon, ')
           ..write('isDefault: $isDefault, ')
-          ..write('sortOrder: $sortOrder')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('budgetGroup: $budgetGroup, ')
+          ..write('weightPercent: $weightPercent')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, kind, icon, isDefault, sortOrder);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    kind,
+    icon,
+    isDefault,
+    sortOrder,
+    budgetGroup,
+    weightPercent,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -960,7 +1045,9 @@ class Category extends DataClass implements Insertable<Category> {
           other.kind == this.kind &&
           other.icon == this.icon &&
           other.isDefault == this.isDefault &&
-          other.sortOrder == this.sortOrder);
+          other.sortOrder == this.sortOrder &&
+          other.budgetGroup == this.budgetGroup &&
+          other.weightPercent == this.weightPercent);
 }
 
 class CategoriesCompanion extends UpdateCompanion<Category> {
@@ -970,6 +1057,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   final Value<String?> icon;
   final Value<bool> isDefault;
   final Value<int> sortOrder;
+  final Value<String> budgetGroup;
+  final Value<int> weightPercent;
   const CategoriesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -977,6 +1066,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     this.icon = const Value.absent(),
     this.isDefault = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.budgetGroup = const Value.absent(),
+    this.weightPercent = const Value.absent(),
   });
   CategoriesCompanion.insert({
     this.id = const Value.absent(),
@@ -985,6 +1076,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     this.icon = const Value.absent(),
     this.isDefault = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.budgetGroup = const Value.absent(),
+    this.weightPercent = const Value.absent(),
   }) : name = Value(name),
        kind = Value(kind);
   static Insertable<Category> custom({
@@ -994,6 +1087,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     Expression<String>? icon,
     Expression<bool>? isDefault,
     Expression<int>? sortOrder,
+    Expression<String>? budgetGroup,
+    Expression<int>? weightPercent,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1002,6 +1097,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
       if (icon != null) 'icon': icon,
       if (isDefault != null) 'is_default': isDefault,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (budgetGroup != null) 'budget_group': budgetGroup,
+      if (weightPercent != null) 'weight_percent': weightPercent,
     });
   }
 
@@ -1012,6 +1109,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     Value<String?>? icon,
     Value<bool>? isDefault,
     Value<int>? sortOrder,
+    Value<String>? budgetGroup,
+    Value<int>? weightPercent,
   }) {
     return CategoriesCompanion(
       id: id ?? this.id,
@@ -1020,6 +1119,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
       icon: icon ?? this.icon,
       isDefault: isDefault ?? this.isDefault,
       sortOrder: sortOrder ?? this.sortOrder,
+      budgetGroup: budgetGroup ?? this.budgetGroup,
+      weightPercent: weightPercent ?? this.weightPercent,
     );
   }
 
@@ -1044,6 +1145,12 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (budgetGroup.present) {
+      map['budget_group'] = Variable<String>(budgetGroup.value);
+    }
+    if (weightPercent.present) {
+      map['weight_percent'] = Variable<int>(weightPercent.value);
+    }
     return map;
   }
 
@@ -1055,7 +1162,9 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
           ..write('kind: $kind, ')
           ..write('icon: $icon, ')
           ..write('isDefault: $isDefault, ')
-          ..write('sortOrder: $sortOrder')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('budgetGroup: $budgetGroup, ')
+          ..write('weightPercent: $weightPercent')
           ..write(')'))
         .toString();
   }
@@ -3749,6 +3858,8 @@ typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
   Value<String?> icon,
   Value<bool> isDefault,
   Value<int> sortOrder,
+  Value<String> budgetGroup,
+  Value<int> weightPercent,
 });
 typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
   Value<int> id,
@@ -3757,6 +3868,8 @@ typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
   Value<String?> icon,
   Value<bool> isDefault,
   Value<int> sortOrder,
+  Value<String> budgetGroup,
+  Value<int> weightPercent,
 });
 
 final class $$CategoriesTableReferences
@@ -3836,6 +3949,16 @@ class $$CategoriesTableFilterComposer
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get budgetGroup => $composableBuilder(
+    column: $table.budgetGroup,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get weightPercent => $composableBuilder(
+    column: $table.weightPercent,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3928,6 +4051,16 @@ class $$CategoriesTableOrderingComposer
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get budgetGroup => $composableBuilder(
+    column: $table.budgetGroup,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get weightPercent => $composableBuilder(
+    column: $table.weightPercent,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CategoriesTableAnnotationComposer
@@ -3956,6 +4089,16 @@ class $$CategoriesTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get budgetGroup => $composableBuilder(
+    column: $table.budgetGroup,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get weightPercent => $composableBuilder(
+    column: $table.weightPercent,
+    builder: (column) => column,
+  );
 
   Expression<T> transactionsRefs<T extends Object>(
     Expression<T> Function($$TransactionsTableAnnotationComposer a) f,
@@ -4045,6 +4188,8 @@ class $$CategoriesTableTableManager
                 Value<String?> icon = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<String> budgetGroup = const Value.absent(),
+                Value<int> weightPercent = const Value.absent(),
               }) => CategoriesCompanion(
                 id: id,
                 name: name,
@@ -4052,6 +4197,8 @@ class $$CategoriesTableTableManager
                 icon: icon,
                 isDefault: isDefault,
                 sortOrder: sortOrder,
+                budgetGroup: budgetGroup,
+                weightPercent: weightPercent,
               ),
           createCompanionCallback:
               ({
@@ -4061,6 +4208,8 @@ class $$CategoriesTableTableManager
                 Value<String?> icon = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<String> budgetGroup = const Value.absent(),
+                Value<int> weightPercent = const Value.absent(),
               }) => CategoriesCompanion.insert(
                 id: id,
                 name: name,
@@ -4068,6 +4217,8 @@ class $$CategoriesTableTableManager
                 icon: icon,
                 isDefault: isDefault,
                 sortOrder: sortOrder,
+                budgetGroup: budgetGroup,
+                weightPercent: weightPercent,
               ),
           withReferenceMapper: (p0) => p0
               .map(
