@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/format/dates.dart';
-import '../../core/format/money.dart';
 import '../../core/labels.dart';
+import '../../core/widgets/animated_amount.dart';
+import '../../core/widgets/reveal.dart';
 import '../../data/database.dart';
 import 'recurring_form_page.dart';
 
@@ -70,7 +72,7 @@ class RecurringPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Opérations récurrentes')),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _add(context),
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
       body: StreamBuilder<List<RecurringRule>>(
         stream: database.watchRecurringRules(),
@@ -100,12 +102,15 @@ class RecurringPage extends StatelessWidget {
                   ),
                 )
               else
-                for (final rule in rules)
-                  _RuleCard(
-                    rule: rule,
-                    database: database,
-                    onTap: () => _edit(context, rule),
-                    onDelete: () => _delete(context, rule),
+                for (final (index, rule) in rules.indexed)
+                  Reveal(
+                    index: index,
+                    child: _RuleCard(
+                      rule: rule,
+                      database: database,
+                      onTap: () => _edit(context, rule),
+                      onDelete: () => _delete(context, rule),
+                    ),
                   ),
             ],
           );
@@ -133,12 +138,12 @@ class _RuleCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isIncome = rule.type == 'income';
     final isTransfer = rule.type == 'transfer';
-    final color = isIncome
+    final amountColor = isIncome
         ? theme.colorScheme.primary
         : isTransfer
             ? theme.colorScheme.tertiary
             : theme.colorScheme.error;
-    final sign = isIncome ? '+' : (isTransfer ? '' : '-');
+    final iconColor = theme.colorScheme.onSurface;
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -149,10 +154,10 @@ class _RuleCard extends StatelessWidget {
           child: Row(
             children: [
               CircleAvatar(
-                backgroundColor: color.withValues(alpha: 0.12),
+                backgroundColor: iconColor.withValues(alpha: 0.08),
                 child: Icon(
-                  isTransfer ? Icons.swap_horiz : Icons.repeat,
-                  color: color,
+                  isTransfer ? LucideIcons.arrowLeftRight : LucideIcons.repeat,
+                  color: iconColor,
                 ),
               ),
               const SizedBox(width: 12),
@@ -179,10 +184,13 @@ class _RuleCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Text(
-                '$sign${formatCents(rule.amountCents)}',
+              AnimatedAmount(
+                cents: isIncome || isTransfer
+                    ? rule.amountCents
+                    : -rule.amountCents,
+                prefix: isIncome ? '+' : '',
                 style: theme.textTheme.titleSmall?.copyWith(
-                  color: color,
+                  color: amountColor,
                   fontWeight: FontWeight.w700,
                 ),
               ),

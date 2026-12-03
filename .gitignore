@@ -44,5 +44,8 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# APK de test produits localement
+/dist/
+
 # Widget Preview related
 .widget_preview/

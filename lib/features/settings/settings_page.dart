@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/theme_controller.dart';
 import '../../data/database.dart';
@@ -26,10 +27,10 @@ class SettingsPage extends StatelessWidget {
         children: [
           const _SectionHeader('Gestion'),
           ListTile(
-            leading: const Icon(Icons.account_balance_wallet_outlined),
+            leading: const Icon(LucideIcons.wallet),
             title: const Text('Portefeuilles'),
             subtitle: const Text('Espèces, banque'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(LucideIcons.chevronRight),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => WalletsPage(database: database),
@@ -37,10 +38,10 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           ListTile(
-            leading: const Icon(Icons.category_outlined),
+            leading: const Icon(LucideIcons.shapes),
             title: const Text('Catégories'),
             subtitle: const Text('Dépenses et revenus'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(LucideIcons.chevronRight),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => CategoriesPage(database: database),
@@ -48,10 +49,10 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           ListTile(
-            leading: const Icon(Icons.pie_chart_outline),
+            leading: const Icon(LucideIcons.pieChart),
             title: const Text('Méthode de budget'),
             subtitle: const Text('Règles et parts par catégorie'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(LucideIcons.chevronRight),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => BudgetSettingsPage(database: database),
@@ -59,10 +60,10 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           ListTile(
-            leading: const Icon(Icons.repeat),
+            leading: const Icon(LucideIcons.repeat),
             title: const Text('Opérations récurrentes'),
             subtitle: const Text('Salaire, loyer, abonnements'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(LucideIcons.chevronRight),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => RecurringPage(database: database),
@@ -80,17 +81,17 @@ class SettingsPage extends StatelessWidget {
                   segments: const [
                     ButtonSegment(
                       value: ThemeMode.light,
-                      icon: Icon(Icons.light_mode_outlined),
+                      icon: Icon(LucideIcons.sun),
                       label: Text('Clair'),
                     ),
                     ButtonSegment(
                       value: ThemeMode.dark,
-                      icon: Icon(Icons.dark_mode_outlined),
+                      icon: Icon(LucideIcons.moon),
                       label: Text('Sombre'),
                     ),
                     ButtonSegment(
                       value: ThemeMode.system,
-                      icon: Icon(Icons.brightness_auto_outlined),
+                      icon: Icon(LucideIcons.sunMoon),
                       label: Text('Auto'),
                     ),
                   ],
@@ -104,22 +105,29 @@ class SettingsPage extends StatelessWidget {
           const Divider(height: 32),
           const _SectionHeader('Données'),
           ListTile(
-            leading: const Icon(Icons.currency_exchange),
+            leading: const Icon(LucideIcons.arrowLeftRight),
             title: const Text('Devise'),
             subtitle: const Text('Dinar algérien (DZD)'),
             trailing: Text('DA', style: theme.textTheme.labelLarge),
           ),
           ListTile(
-            leading: const Icon(Icons.storage_outlined),
+            leading: const Icon(LucideIcons.hardDrive),
             title: const Text('Stockage'),
             subtitle: const Text('100 % local, aucun compte, aucune connexion'),
           ),
           const Divider(height: 32),
           const _SectionHeader('À propos'),
-          const ListTile(
-            leading: Icon(Icons.info_outline),
-            title: Text('Dinari'),
-            subtitle: Text('Version 0.1.0 — phase 3'),
+          ListTile(
+            leading: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset(
+                'assets/branding/logo.png',
+                width: 32,
+                height: 32,
+              ),
+            ),
+            title: const Text('Dinari'),
+            subtitle: const Text('Version 0.1.0 — phase 4'),
           ),
         ],
       ),

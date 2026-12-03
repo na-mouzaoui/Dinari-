@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 220 220">
+  <defs>
+    <path id="etoile" transform="translate(23 0)" d="M264 119 L250.18 123.49 L250.18 138.02 L241.64 126.27 L227.82 130.76 L236.36 119 L227.82 107.24 L241.64 111.73 L250.18 99.98 L250.18 114.51 Z"/>
+    <!-- La barre est percee par l'etoile -->
+    <mask id="trou" maskUnits="userSpaceOnUse" x="260" y="40" width="40" height="160">
+      <rect x="260" y="40" width="40" height="160" fill="#fff"/>
+      <use href="#etoile" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="220" height="220" rx="48" fill="#0A0E16"/>
+  <g transform="translate(14.6 49) scale(0.6)">
+    <!-- Billet -->
+    <path transform="translate(0 7)" fill="#24418F" d="M74 60 V42.3 L234 15 C246 13 254 21 254 33 V60 Z"/>
+    <!-- Corps du portefeuille -->
+    <path fill="#2563EB" d="M78 48 H228.5 C183.8 48 160.8 78 160.8 119 C160.8 160 183.8 190 228.5 190 H78
+      Q56 190 56 168 V70 Q56 48 78 48 Z"/>
+    <!-- Second D : bord droit -->
+    <g transform="translate(-30 0)">
+      <!-- Interieur du D -->
+      <path fill="#0A0E16" d="M270 48 C236 56 216 82 216 119 C216 156 236 182 270 190 H271 V48 Z"/>
+      <!-- Croissant -->
+      <path fill="#FF7A90" d="M270 48 H258 C213 48 190 78 190 119 C190 160 213 190 258 190 H270
+        C236 182 216 156 216 119 C216 82 236 56 270 48 Z"/>
+      <!-- Barre -->
+      <path mask="url(#trou)" fill="#AFC6FF" d="M270 48 Q292 48 292 70 V168 Q292 190 270 190 Z"/>
+    </g>
+  </g>
+</svg>

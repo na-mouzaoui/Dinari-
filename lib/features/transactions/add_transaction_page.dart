@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/format/amount_input_formatter.dart';
 import '../../core/format/dates.dart';
@@ -243,7 +244,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                   const SizedBox(height: 8),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.calendar_today_outlined),
+                    leading: const Icon(LucideIcons.calendar),
                     title: const Text('Date'),
                     subtitle: Text(shortDate(_date)),
                     trailing: TextButton(

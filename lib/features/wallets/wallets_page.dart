@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/format/amount_input_formatter.dart';
 import '../../core/format/money.dart';
 import '../../core/labels.dart';
+import '../../core/widgets/animated_amount.dart';
+import '../../core/widgets/reveal.dart';
 import '../../data/database.dart';
 
 class WalletsPage extends StatelessWidget {
@@ -132,7 +135,7 @@ class WalletsPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Portefeuilles')),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showDialog(context),
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
       body: StreamBuilder<List<WalletBalance>>(
         stream: database.watchWalletBalances(),
@@ -149,20 +152,23 @@ class WalletsPage extends StatelessWidget {
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, index) {
               final wallet = wallets[index];
-              return ListTile(
-                leading: CircleAvatar(
-                  child: Icon(Labels.walletIcon(wallet.kind)),
+              return Reveal(
+                index: index,
+                child: ListTile(
+                  leading: CircleAvatar(
+                    child: Icon(Labels.walletIcon(wallet.kind)),
+                  ),
+                  title: Text(wallet.name),
+                  subtitle: Text(
+                    Labels.walletKinds[wallet.kind] ?? wallet.kind,
+                  ),
+                  trailing: AnimatedAmount(
+                    cents: wallet.cents,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  onTap: () => _showDialog(context, wallet: wallet),
+                  onLongPress: () => _delete(context, wallet),
                 ),
-                title: Text(wallet.name),
-                subtitle: Text(
-                  Labels.walletKinds[wallet.kind] ?? wallet.kind,
-                ),
-                trailing: Text(
-                  formatCents(wallet.cents),
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                onTap: () => _showDialog(context, wallet: wallet),
-                onLongPress: () => _delete(context, wallet),
               );
             },
           );

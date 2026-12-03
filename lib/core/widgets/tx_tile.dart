@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/database.dart';
-import '../format/money.dart';
 import '../labels.dart';
+import 'animated_amount.dart';
 
 class TxTile extends StatelessWidget {
   const TxTile({super.key, required this.item, this.onTap, this.onDelete});
@@ -17,12 +18,12 @@ class TxTile extends StatelessWidget {
     final tx = item.tx;
     final isIncome = tx.type == 'income';
     final isTransfer = tx.type == 'transfer';
-    final color = isIncome
+    final amountColor = isIncome
         ? theme.colorScheme.primary
         : isTransfer
             ? theme.colorScheme.tertiary
             : theme.colorScheme.error;
-    final sign = isIncome ? '+' : (isTransfer ? '' : '-');
+    final iconColor = theme.colorScheme.onSurface;
     final title = tx.type == 'transfer'
         ? '${item.walletName} → ${item.toWalletName ?? '?'}'
         : (tx.name?.isNotEmpty == true
@@ -36,20 +37,21 @@ class TxTile extends StatelessWidget {
       onTap: onTap,
       onLongPress: onDelete,
       leading: CircleAvatar(
-        backgroundColor: color.withValues(alpha: 0.12),
+        backgroundColor: iconColor.withValues(alpha: 0.08),
         child: Icon(
           isTransfer
-              ? Icons.swap_horiz
+              ? LucideIcons.arrowLeftRight
               : Labels.categoryIcon(item.category?.icon),
-          color: color,
+          color: iconColor,
         ),
       ),
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: Text(
-        '$sign${formatCents(tx.amountCents)}',
+      trailing: AnimatedAmount(
+        cents: isIncome ? tx.amountCents : -tx.amountCents,
+        prefix: isIncome ? '+' : '',
         style: theme.textTheme.titleSmall?.copyWith(
-          color: color,
+          color: amountColor,
           fontWeight: FontWeight.w700,
         ),
       ),

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/format/dates.dart';
+import '../../core/widgets/reveal.dart';
 import '../../core/widgets/tx_tile.dart';
 import '../../data/database.dart';
 import 'add_transaction_page.dart';
@@ -79,7 +81,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       appBar: AppBar(title: const Text('Transactions')),
       floatingActionButton: FloatingActionButton(
         onPressed: _add,
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
       body: Column(
         children: [
@@ -89,7 +91,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
               children: [
                 IconButton(
                   onPressed: () => _shiftMonth(-1),
-                  icon: const Icon(Icons.chevron_left),
+                  icon: const Icon(LucideIcons.chevronLeft),
                 ),
                 Expanded(
                   child: Text(
@@ -100,7 +102,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 ),
                 IconButton(
                   onPressed: () => _shiftMonth(1),
-                  icon: const Icon(Icons.chevron_right),
+                  icon: const Icon(LucideIcons.chevronRight),
                 ),
               ],
             ),
@@ -150,13 +152,19 @@ class _TransactionsPageState extends State<TransactionsPage> {
         );
       }
       children.add(
-        TxTile(
-          item: item,
-          onTap: () => _edit(item.tx),
-          onDelete: () => _confirmDelete(item),
+        Reveal(
+          index: children.length,
+          child: TxTile(
+            item: item,
+            onTap: () => _edit(item.tx),
+            onDelete: () => _confirmDelete(item),
+          ),
         ),
       );
     }
-    return ListView(children: children);
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 96),
+      children: children,
+    );
   }
 }

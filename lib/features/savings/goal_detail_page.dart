@@ -1,9 +1,12 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/format/amount_input_formatter.dart';
 import '../../core/format/dates.dart';
 import '../../core/format/money.dart';
+import '../../core/widgets/animated_amount.dart';
+import '../../core/widgets/reveal.dart';
 import '../../data/database.dart';
 import 'goal_dialog.dart';
 
@@ -168,8 +171,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text(
-                              formatCents(progress.savedCents),
+                            child: AnimatedAmount(
+                              cents: progress.savedCents,
+                              count: true,
                               style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: color,
@@ -185,32 +189,59 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        'sur ${formatCents(goal.targetCents)}',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                      Row(
+                        children: [
+                          Text(
+                            'sur ',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          AnimatedAmount(
+                            cents: goal.targetCents,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: ratio,
-                          minHeight: 10,
-                          color: color,
-                          backgroundColor:
-                              theme.colorScheme.surfaceContainerHighest,
-                        ),
+                      AnimatedProgress(
+                        value: ratio,
+                        color: color,
+                        height: 10,
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        progress.isReached
-                            ? 'Objectif atteint !'
-                            : 'Reste ${formatCents(progress.remainingCents)} à épargner',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                      if (progress.isReached)
+                        Text(
+                          'Objectif atteint !',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        )
+                      else
+                        Row(
+                          children: [
+                            Text(
+                              'Reste ',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            AnimatedAmount(
+                              cents: progress.remainingCents,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              ' à épargner',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
                       if (goal.targetDate != null) ...[
                         const SizedBox(height: 4),
                         Text(
@@ -231,7 +262,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                     child: FilledButton.icon(
                       onPressed: () =>
                           _addEntry(goalId: goal.id, withdrawal: false),
-                      icon: const Icon(Icons.add),
+                      icon: const Icon(LucideIcons.plus),
                       label: const Text('Verser'),
                     ),
                   ),
@@ -240,7 +271,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                     child: OutlinedButton.icon(
                       onPressed: () =>
                           _addEntry(goalId: goal.id, withdrawal: true),
-                      icon: const Icon(Icons.remove),
+                      icon: const Icon(LucideIcons.minus),
                       label: const Text('Retirer'),
                     ),
                   ),
@@ -271,37 +302,38 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                   }
                   return Column(
                     children: [
-                      for (final item in items)
-                        ListTile(
-                          onLongPress: () => _deleteEntry(item),
-                          leading: CircleAvatar(
-                            backgroundColor: (item.entry.amountCents >= 0
-                                    ? theme.colorScheme.primary
-                                    : theme.colorScheme.error)
-                                .withValues(alpha: 0.12),
-                            child: Icon(
-                              item.entry.amountCents >= 0
-                                  ? Icons.arrow_downward
-                                  : Icons.arrow_upward,
-                              color: item.entry.amountCents >= 0
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.error,
+                      for (final (index, item) in items.indexed)
+                        Reveal(
+                          index: index,
+                          child: ListTile(
+                            onLongPress: () => _deleteEntry(item),
+                            leading: CircleAvatar(
+                              backgroundColor: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.08),
+                              child: Icon(
+                                item.entry.amountCents >= 0
+                                    ? LucideIcons.arrowDown
+                                    : LucideIcons.arrowUp,
+                                color: theme.colorScheme.onSurface,
+                              ),
                             ),
-                          ),
-                          title: Text(
-                            '${item.entry.amountCents >= 0 ? '+' : ''}${formatCents(item.entry.amountCents)}',
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
+                            title: AnimatedAmount(
+                              cents: item.entry.amountCents,
+                              prefix: item.entry.amountCents >= 0 ? '+' : '',
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                          subtitle: Text(
-                            [
-                              shortDate(item.entry.date),
-                              if (item.walletName != null) item.walletName!,
-                              if (item.entry.note != null &&
-                                  item.entry.note!.isNotEmpty)
-                                item.entry.note!,
-                            ].join(' · '),
+                            subtitle: Text(
+                              [
+                                shortDate(item.entry.date),
+                                if (item.walletName != null)
+                                  item.walletName!,
+                                if (item.entry.note != null &&
+                                    item.entry.note!.isNotEmpty)
+                                  item.entry.note!,
+                              ].join(' · '),
+                            ),
                           ),
                         ),
                     ],

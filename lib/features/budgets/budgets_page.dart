@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/budget_math.dart';
 import '../../core/format/dates.dart';
-import '../../core/format/money.dart';
 import '../../core/labels.dart';
+import '../../core/widgets/animated_amount.dart';
+import '../../core/widgets/reveal.dart';
 import '../../data/database.dart';
 import 'budget_settings_page.dart';
 
@@ -54,7 +56,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
           IconButton(
             tooltip: 'Méthode de budget',
             onPressed: _openSettings,
-            icon: const Icon(Icons.tune),
+            icon: const Icon(LucideIcons.slidersHorizontal),
           ),
         ],
       ),
@@ -73,7 +75,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
                   children: [
                     IconButton(
                       onPressed: () => _shiftMonth(-1),
-                      icon: const Icon(Icons.chevron_left),
+                      icon: const Icon(LucideIcons.chevronLeft),
                     ),
                     Expanded(
                       child: Text(
@@ -84,7 +86,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
                     ),
                     IconButton(
                       onPressed: () => _shiftMonth(1),
-                      icon: const Icon(Icons.chevron_right),
+                      icon: const Icon(LucideIcons.chevronRight),
                     ),
                   ],
                 ),
@@ -163,44 +165,56 @@ class _BudgetsPageState extends State<BudgetsPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Revenus du mois',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  formatCents(income),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SummaryItem(
-                        label: 'Alloué',
-                        value: formatCents(allocated),
-                      ),
-                    ),
-                    Expanded(
-                      child: _SummaryItem(
-                        label: 'Dépensé',
-                        value: formatCents(spent),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+        // Même mise en forme que « Total épargné » : pas de carte, un grand
+        // montant et des chiffres secondaires discrets.
+        Row(
+          children: [
+            Icon(
+              LucideIcons.banknote,
+              size: 16,
+              color: theme.colorScheme.tertiary,
             ),
+            const SizedBox(width: 6),
+            Text(
+              'Revenus du mois',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        AnimatedAmount(
+          cents: income,
+          count: true,
+          style: TextStyle(
+            fontSize: 34,
+            height: 1.1,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.8,
+            color: theme.colorScheme.primary,
           ),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: _SummaryItem(
+                label: 'Alloué',
+                cents: allocated,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            Expanded(
+              child: _SummaryItem(
+                label: 'Dépensé',
+                cents: spent,
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ],
         ),
         if (config.method == 'none') ...[
           const SizedBox(height: 16),
@@ -245,16 +259,17 @@ class _BudgetsPageState extends State<BudgetsPage> {
             const SizedBox(height: 12),
             Card(
               child: ListTile(
-                leading: const Icon(Icons.savings_outlined),
+                leading: const Icon(LucideIcons.piggyBank),
                 title: Text(
                   '${Labels.budgetGroups['savings'] ?? 'Épargne'} visée',
                 ),
                 subtitle: Text(
                   '${config.effectiveSavingsPercent} % des revenus',
                 ),
-                trailing: Text(
-                  formatCents(
-                    percentOfCents(income, config.effectiveSavingsPercent),
+                trailing: AnimatedAmount(
+                  cents: percentOfCents(
+                    income,
+                    config.effectiveSavingsPercent,
                   ),
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
@@ -297,16 +312,34 @@ class _BudgetsPageState extends State<BudgetsPage> {
           Expanded(
             child: Text(label, style: theme.textTheme.titleSmall),
           ),
-          Text(
-            '${formatCents(allocated)} / ${formatCents(target)}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedAmount(
+                cents: allocated,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              Text(
+                ' / ',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              AnimatedAmount(
+                cents: target,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ],
       ),
       const SizedBox(height: 8),
-      for (final line in groupLines) _BudgetRow(line: line),
+      for (final (index, line) in groupLines.indexed)
+        Reveal(index: index, child: _BudgetRow(line: line)),
     ];
   }
 }
@@ -365,24 +398,41 @@ class _BudgetRow extends StatelessWidget {
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
-              Text(
-                '${formatCents(line.spentCents)} / ${formatCents(line.plannedCents)}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedAmount(
+                    cents: line.spentCents,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    ' / ',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  AnimatedAmount(
+                    cents: line.plannedCents,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
           const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: ratio.clamp(0.0, 1.0),
-              minHeight: 6,
-              color: color,
-              backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            ),
+          AnimatedProgress(
+            value: ratio,
+            // Le rouge est réservé aux montants dépensés : la barre reste
+            // neutre quand le budget est dépassé.
+            color: ratio >= 1 ? theme.colorScheme.onSurface : color,
+            height: 6,
           ),
         ],
       ),
@@ -391,10 +441,15 @@ class _BudgetRow extends StatelessWidget {
 }
 
 class _SummaryItem extends StatelessWidget {
-  const _SummaryItem({required this.label, required this.value});
+  const _SummaryItem({
+    required this.label,
+    required this.cents,
+    this.color,
+  });
 
   final String label;
-  final String value;
+  final int cents;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -408,10 +463,11 @@ class _SummaryItem extends StatelessWidget {
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        Text(
-          value,
+        AnimatedAmount(
+          cents: cents,
           style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
+            color: color ?? theme.colorScheme.onSurface,
           ),
         ),
       ],

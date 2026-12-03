@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/labels.dart';
+import '../../core/widgets/reveal.dart';
 import '../../data/database.dart';
 
 class CategoriesPage extends StatefulWidget {
@@ -92,7 +94,7 @@ class _CategoriesPageState extends State<CategoriesPage>
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showDialog(),
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
       body: TabBarView(
         controller: _tabController,
@@ -142,20 +144,24 @@ class _CategoryList extends StatelessWidget {
           separatorBuilder: (_, _) => const Divider(height: 1),
           itemBuilder: (context, index) {
             final category = categories[index];
-            return ListTile(
-              leading: Icon(Labels.categoryIcon(category.icon)),
-              title: Text(category.name),
-              subtitle: category.isDefault ? const Text('Par défaut') : null,
-              onTap: category.isDefault
-                  ? null
-                  : () => onEdit(category),
-              trailing: category.isDefault
-                  ? const Icon(Icons.lock_outline, size: 18)
-                  : IconButton(
-                      tooltip: 'Supprimer',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => onDelete(category),
-                    ),
+            return Reveal(
+              index: index,
+              child: ListTile(
+                leading: Icon(Labels.categoryIcon(category.icon)),
+                title: Text(category.name),
+                subtitle:
+                    category.isDefault ? const Text('Par défaut') : null,
+                onTap: category.isDefault
+                    ? null
+                    : () => onEdit(category),
+                trailing: category.isDefault
+                    ? const Icon(LucideIcons.lock, size: 18)
+                    : IconButton(
+                        tooltip: 'Supprimer',
+                        icon: const Icon(LucideIcons.trash2),
+                        onPressed: () => onDelete(category),
+                      ),
+              ),
             );
           },
         );

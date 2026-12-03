@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Libellés et icônes partagés pour les types de données.
 class Labels {
@@ -35,42 +36,42 @@ class Labels {
   static IconData walletIcon(String kind) {
     switch (kind) {
       case 'bank':
-        return Icons.account_balance_outlined;
+        return LucideIcons.landmark;
       default:
-        return Icons.payments_outlined;
+        return LucideIcons.banknote;
     }
   }
 
   static IconData categoryIcon(String? key) {
     switch (key) {
       case 'food':
-        return Icons.restaurant_outlined;
+        return LucideIcons.utensils;
       case 'transport':
-        return Icons.directions_bus_outlined;
+        return LucideIcons.bus;
       case 'home':
-        return Icons.home_outlined;
+        return LucideIcons.house;
       case 'receipt':
-        return Icons.receipt_outlined;
+        return LucideIcons.receipt;
       case 'health':
-        return Icons.local_hospital_outlined;
+        return LucideIcons.hospital;
       case 'school':
-        return Icons.school_outlined;
+        return LucideIcons.graduationCap;
       case 'leisure':
-        return Icons.sports_esports_outlined;
+        return LucideIcons.gamepad2;
       case 'shopping':
-        return Icons.checkroom_outlined;
+        return LucideIcons.shirt;
       case 'family':
-        return Icons.family_restroom_outlined;
+        return LucideIcons.users;
       case 'salary':
-        return Icons.work_outline;
+        return LucideIcons.briefcase;
       case 'bonus':
-        return Icons.star_outline;
+        return LucideIcons.star;
       case 'sale':
-        return Icons.sell_outlined;
+        return LucideIcons.tag;
       case 'aid':
-        return Icons.volunteer_activism_outlined;
+        return LucideIcons.heartHandshake;
       default:
-        return Icons.category_outlined;
+        return LucideIcons.shapes;
     }
   }
 }

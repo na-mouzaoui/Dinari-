@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/format/amount_input_formatter.dart';
 import '../../core/format/dates.dart';
@@ -107,13 +108,13 @@ class _GoalDialogState extends State<GoalDialog> {
           const SizedBox(height: 8),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.event_outlined),
+            leading: const Icon(LucideIcons.calendarDays),
             title: Text(_date == null ? 'Aucune échéance' : shortDate(_date!)),
             trailing: _date == null
                 ? TextButton(onPressed: _pickDate, child: const Text('Ajouter'))
                 : IconButton(
                     onPressed: () => setState(() => _date = null),
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(LucideIcons.x),
                   ),
           ),
           if (_error != null)

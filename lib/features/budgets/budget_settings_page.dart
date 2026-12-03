@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/budget_math.dart';
 import '../../core/labels.dart';
@@ -340,7 +341,7 @@ class _LockedPercentTile extends StatelessWidget {
             ),
           ),
           Icon(
-            Icons.lock_outline,
+            LucideIcons.lock,
             size: 16,
             color: theme.colorScheme.onSurfaceVariant,
           ),
